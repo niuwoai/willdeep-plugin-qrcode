@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {ArrowRight, Check, Copy, Download, Expand, ImagePlus, LoaderCircle, QrCode, ScanLine, ShieldCheck, Trash2, TriangleAlert, X} from 'lucide-react'
+import {ArrowRight, Check, Copy, Download, Expand, ImagePlus, LoaderCircle, Palette, QrCode, ScanLine, ShieldCheck, Trash2, TriangleAlert, X} from 'lucide-react'
+import {ArtControls,useArtwork,useVerifiedArt,type Artwork} from './ArtControls'
 import {example, levels, palette, render, type Level} from './codec'
 import {locale, type Messages} from './messages'
 import {read, type Scan} from './reader'
@@ -9,18 +10,25 @@ import {version} from '../package.json'
 const mac = /Mac|iPhone|iPad/.test(navigator.platform)
 const standalone = window.self === window.top && !window.willdeep
 
-function Generator({t,text,change,inspect}:{t:Messages,text:string,change:(s:string)=>void,inspect:(file:Blob)=>void}) {
+type Mode='create'|'art'|'read'
+type GeneratorProps={t:Messages,text:string,change:(s:string)=>void,inspect:(file:Blob)=>void,art:Artwork,mode:Mode}
+function Generator({t,text,change,inspect,art,mode}:GeneratorProps) {
   const [ink, setInk] = useState(palette[0])
   const [level, setLevel] = useState<Level>('M')
   const dialog = useRef<HTMLDialogElement>(null)
-  const output = useMemo(()=>render(text || example,level,ink),[text,level,ink])
+  const artistic=mode==='art'
+  const plain=useMemo(()=>mode==='create'?render(text || example,level,ink):undefined,[text,level,ink,mode])
+  const verified=useVerifiedArt(text || example,artistic,art)
+  const output=artistic?verified:plain
+  const error=artistic?art.notice ?? verified?.error:plain?.error
+  const pending=!output && (!error || error==='loadingArt')
   const bytes = new TextEncoder().encode(text).length
   const zoom = ()=>dialog.current?.showModal()
   function reread(url:string) {
     const binary=atob(url.split(',')[1])
     inspect(new Blob([Uint8Array.from(binary,c=>c.charCodeAt(0))],{type:'image/png'}))
   }
-  return <section className="split">
+  return <section className={artistic?'split artistic':'split'}>
     <div className="panel editor">
       <div className="bar"><label htmlFor="input">{t.source}</label>
         {text && <button className="link" onClick={()=>change('')}><Trash2/>{t.clear}</button>}
@@ -32,7 +40,7 @@ function Generator({t,text,change,inspect}:{t:Messages,text:string,change:(s:str
           <small className="count">{bytes} {t.bytes}</small>
         </div>
       </div>
-      <div className="options">
+      {artistic ? <ArtControls art={art} t={t}/> : <div className="options">
         <fieldset><legend>{t.ink}</legend>
           <div className="inks">{palette.map((color,i)=>
             <button key={color} className={'ink ink'+i} aria-label={t.colors[i]} title={t.colors[i]}
@@ -44,24 +52,31 @@ function Generator({t,text,change,inspect}:{t:Messages,text:string,change:(s:str
               {[t.standard,t.strong,t.max][i]}
             </button>)}</div>
         </fieldset>
-      </div>
+      </div>}
     </div>
     <div className="panel preview">
       <div className="bar"><strong>{text?t.preview:t.demo}</strong>
-        {output.url && <small>{output.size} × {output.size} PNG</small>}</div>
+        {output?.url && <small>{output.size} × {output.size} PNG</small>}</div>
       <div className="stage" aria-live="polite">
-        {output.url ? <button className="paper" onClick={zoom} aria-label={t.zoom}>
+        {pending ? <p><LoaderCircle className="spin"/>{error?t[error]:t.checking}</p> :
+        output?.url ? <button className="paper" onClick={zoom} aria-label={t.zoom}>
           <img src={output.url} alt={t.imageAlt}/>
-        </button> : <p role="alert"><TriangleAlert/>{t[output.error ?? 'invalid']}</p>}
+        </button> : <p role="alert"><TriangleAlert/>{t[error ?? 'invalid']}</p>}
       </div>
+      {artistic && <div className="verification" role="status">
+        {verified?.url && <><small className="accent"><ShieldCheck/>
+          {verified.actual===art.strength?t.verified:t.adjusted.replace('{n}',String(verified.actual))}</small>
+          <small>{t.proof}</small></>}
+        {art.notice && art.notice!=='loadingArt' && <button className="link" onClick={()=>art.choose(art.pattern)}>{t.close}</button>}
+      </div>}
       <div className="actions">
-        {standalone ? <a className="btn primary" href={output.url} aria-disabled={!output.url} download="QR.png"><Download/>{t.save}</a>
-        : <button className="btn primary" disabled={!output.url} onClick={zoom}><Expand/>{t.zoom}</button>}
-        <button className="btn" disabled={!output.url} onClick={()=>output.url && reread(output.url)}><ScanLine/>{t.scanner}</button>
+        {standalone ? <a className="btn primary" href={output?.url} aria-disabled={!output?.url} download="QR.png"><Download/>{t.save}</a>
+        : <button className="btn primary" disabled={!output?.url} onClick={zoom}><Expand/>{t.zoom}</button>}
+        <button className="btn" disabled={!output?.url} onClick={()=>output?.url && reread(output.url)}><ScanLine/>{t.scanner}</button>
       </div>
       <dialog ref={dialog} aria-label={t.zoom} onClick={e=>{if(e.target===e.currentTarget) dialog.current?.close()}}>
         <div className="bar"><strong>{text?t.preview:t.demo}</strong><button aria-label={t.close} className="link" onClick={()=>dialog.current?.close()}><X/></button></div>
-        <img src={output.url} alt={t.imageAlt}/><small>{t.saveHint}</small>
+        <img src={output?.url} alt={t.imageAlt}/><small>{t.saveHint}</small>
       </dialog>
     </div>
   </section>
@@ -125,7 +140,8 @@ function Reader({t,scan,inspect,reset,create}:{t:Messages,scan:Scan,inspect:(b:B
 function App() {
   const [{t,lang},setLocale]=useState(locale)
   const [text,change]=useState('')
-  const [reading,setReading]=useState(false)
+  const [mode,setMode]=useState<Mode>('create')
+  const art=useArtwork()
   const [drag,setDrag]=useState(false)
   const [scan,setScan]=useState<Scan>({})
   const job=useRef<AbortController|null>(null)
@@ -136,41 +152,48 @@ function App() {
     job.current?.abort()
     const task=new AbortController()
     job.current=task
-    setReading(true)
+    setMode('read')
     setScan({loading:true})
     void read(file,task.signal).then(data=>{if(!task.signal.aborted)setScan(data)})
+  }
+  function receive(file:Blob) {
+    if(mode==='art'){
+      document.querySelector<HTMLDialogElement>('dialog[open]')?.close()
+      art.upload(file)
+    } else inspect(file)
   }
   useEffect(()=>{
     function context(){setLocale(locale())}
     function paste(e:ClipboardEvent){
       const file=Array.from(e.clipboardData?.files??[]).find(f=>f.type.startsWith('image/'))
-      if(file){e.preventDefault();inspect(file)}
+      if(file){e.preventDefault();receive(file)}
     }
     window.addEventListener('willdeep:context-changed',context)
     window.addEventListener('paste',paste)
     return ()=>{
-      job.current?.abort()
       window.removeEventListener('willdeep:context-changed',context)
       window.removeEventListener('paste',paste)
     }
-  },[])
+  },[mode])
+  useEffect(()=>()=>job.current?.abort(),[])
   useEffect(()=>{document.documentElement.lang=lang;document.title=t.title},[lang,t])
   return <main onDragOver={e=>e.preventDefault()}
     onDragEnter={e=>{if(e.dataTransfer.types.includes('Files')){depth.current++;setDrag(true)}}}
     onDragLeave={()=>{if(--depth.current<=0){depth.current=0;setDrag(false)}}}
-    onDrop={e=>{e.preventDefault();depth.current=0;setDrag(false);const file=e.dataTransfer.files[0];if(file)inspect(file)}}>
+    onDrop={e=>{e.preventDefault();depth.current=0;setDrag(false);const file=e.dataTransfer.files[0];if(file)receive(file)}}>
     <div className="wrap">
       <header><div className="brand"><span className="logo"><QrCode/></span><h1>{t.title}</h1></div>
         <small><ShieldCheck/>{t.local}</small></header>
       <nav aria-label={t.switcher}>
-        <button aria-pressed={!reading} onClick={()=>setReading(false)}><QrCode/>{t.create}</button>
-        <button aria-pressed={reading} onClick={()=>setReading(true)}><ScanLine/>{t.read}</button>
+        <button aria-pressed={mode==='create'} onClick={()=>setMode('create')}><QrCode/>{t.create}</button>
+        <button aria-pressed={mode==='art'} onClick={()=>setMode('art')}><Palette/>{t.art}</button>
+        <button aria-pressed={mode==='read'} onClick={()=>setMode('read')}><ScanLine/>{t.read}</button>
       </nav>
-      <div hidden={reading}><Generator t={t} text={text} change={change} inspect={inspect}/></div>
-      {reading && <Reader t={t} scan={scan} inspect={inspect} reset={reset} create={s=>{change(s);setReading(false)}}/>}
+      <div hidden={mode==='read'}><Generator t={t} text={text} change={change} inspect={inspect} art={art} mode={mode}/></div>
+      {mode==='read' && <Reader t={t} scan={scan} inspect={inspect} reset={reset} create={s=>{change(s);setMode('create')}}/>}
       <footer>{version}</footer>
     </div>
-    {drag && <div className="overlay"><ImagePlus/>{t.drop}</div>}
+    {drag && <div className="overlay"><ImagePlus/>{mode==='art'?t.artDrag:t.drop}</div>}
   </main>
 }
 

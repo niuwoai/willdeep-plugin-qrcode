@@ -24,22 +24,31 @@ async function raster(file: Blob) {
     ctx.fillStyle = '#fff'
     ctx.fillRect(0,0,canvas.width,canvas.height)
     ctx.drawImage(bitmap,0,0,canvas.width,canvas.height)
-    return {image:canvas.toDataURL('image/jpeg',0.9), pixels:ctx.getImageData(0,0,canvas.width,canvas.height)}
+    return canvas
   } finally {
     bitmap.close()
   }
 }
 
-export async function read(file:Blob, signal:AbortSignal):Promise<Scan> {
-  if (file.size > maxFileBytes) return {result:{error:'big'}}
+export async function loadImage(file:Blob, signal:AbortSignal) {
+  if (file.size > maxFileBytes) return {error:'big' as const}
   try {
-    if (!formatOk(new Uint8Array(await file.slice(0,12).arrayBuffer()))) return {result:{error:'badFile'}}
-    if (signal.aborted) return {}
+    if (!formatOk(new Uint8Array(await file.slice(0,12).arrayBuffer()))) return {error:'badFile' as const}
+    if (signal.aborted) return {error:'badFile' as const}
     const frame = await raster(file)
+    return frame ? {frame} : {error:'big' as const}
+  } catch {
+    return {error:'badFile' as const}
+  }
+}
+
+export async function read(file:Blob, signal:AbortSignal):Promise<Scan> {
+  try {
+    const {frame,error}=await loadImage(file,signal)
     if (signal.aborted) return {}
-    if (!frame) return {result:{error:'big'}}
-    const result = decode(frame.pixels)
-    return {image:frame.image,result}
+    if (!frame) return {result:{error}}
+    const result=decode(frame.getContext('2d')!.getImageData(0,0,frame.width,frame.height))
+    return {image:frame.toDataURL('image/jpeg',0.9),result}
   } catch {
     return {result:{error:'badFile'}}
   }
