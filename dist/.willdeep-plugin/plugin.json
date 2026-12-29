@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "permissions": [
+    "clipboard.write"
+  ],
+  "contributes": {
+    "destinations": [
+      {
+        "id": "qrcode",
+        "titleKey": "qr.title",
+        "icon": "ui/qr.svg",
+        "mainPage": "qr.main",
+        "defaultPinned": true
+      }
+    ],
+    "pages": [
+      {
+        "id": "qr.main",
+        "runtime": "localWeb",
+        "entryPath": "ui/index.html"
+      }
+    ],
+    "commands": [
+      {
+        "id": "qr.open",
+        "titleKey": "qr.open",
+        "handler": {
+          "type": "navigate",
+          "destination": "qrcode"
+        }
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        "qr.open"
+      ]
+    }
+  }
+}
