@@ -7,14 +7,16 @@ export const example = 'https://github.com/niuwoai'
 export const maxFileBytes = 12 * 1024 * 1024
 export const maxPixels = 24_000_000
 export const maxSide = 1600
-const quiet = 4
-const outputSize = 1024
+export const quiet = 4
+export const outputSize = 1024
 const maxNumeric = 7089
 
-export function matrix(text:string, level:Level) {
+export function matrix(text:string, level:Level, minVersion = 1) {
   if (!text || text.length > maxNumeric) return null
   try {
-    return QRCode.create(text, {errorCorrectionLevel:level}).modules
+    const qr = QRCode.create(text, {errorCorrectionLevel:level})
+    return qr.version >= minVersion ? qr.modules :
+      QRCode.create(text, {errorCorrectionLevel:level,version:minVersion}).modules
   } catch (error) {
     if (error instanceof Error && /too big|too large/i.test(error.message)) return null
     throw error

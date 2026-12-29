@@ -1,7 +1,7 @@
 {
   "name": "willdeep-qrcode",
-  "version": "1.0.0",
-  "description": "方码 · 离线生成与识别二维码",
+  "version": "1.1.0",
+  "description": "方码 · 离线生成普通码和艺术码，识别图片中的二维码",
   "interface": {
     "displayName": "方码"
   }

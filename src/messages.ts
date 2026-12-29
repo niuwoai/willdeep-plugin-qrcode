@@ -1,4 +1,9 @@
 export const zh = {
+  art:'艺术码', pattern:'背景图案', coffee:'咖啡杯', car:'复古车', upload:'上传图片', custom:'自选图片',
+  artDrop:'拖放或粘贴图片，居中裁成正方形', strength:'图案强度', safer:'更易扫', vivid:'更像原图',
+  checking:'正在验码…', verified:'原图与缩略图均已验码', adjusted:'已降低至 {n}% 并通过验码',
+  unreadable:'验码未通过，请缩短内容或更换背景。', artLimit:'内容超出高容错码容量，请缩短文字。',
+  proof:'分享或印刷前，请用手机试扫。', artDrag:'用作艺术码背景', loadingArt:'正在读取背景…',
   title: '方码', create: '生成二维码', read: '识别二维码', local: '仅在本机处理',
   source: '网址或文本', clear: '清空', hint: '输入网址，或粘贴任意一段文字…',
   example: '填入示例', bytes: '字节', ink: '二维码颜色', colors: ['墨黑','松绿','深蓝','靛紫','酒红'],
@@ -16,6 +21,11 @@ export const zh = {
 }
 export type Messages = typeof zh
 const en: Messages = {
+  art:'Art QR', pattern:'Background', coffee:'Coffee', car:'Classic car', upload:'Upload', custom:'Your image',
+  artDrop:'Drop or paste an image. Cropped to a centered square.', strength:'Image strength', safer:'Easier to scan', vivid:'More detail',
+  checking:'Checking…', verified:'Original and thumbnail verified', adjusted:'Verified at reduced strength ({n}%)',
+  unreadable:'Verification failed. Shorten the text or change the image.', artLimit:'Too long for high error correction. Shorten the text.',
+  proof:'Test with your phone before sharing or printing.', artDrag:'Use as Art QR background', loadingArt:'Loading image…',
   title: 'Square QR', create: 'Create QR', read: 'Read QR', local: 'Processed on device',
   source: 'URL or text', clear: 'Clear', hint: 'Type a URL or paste some text…',
   example: 'Use example', bytes: 'bytes', ink: 'QR color', colors: ['Ink','Pine','Blue','Indigo','Berry'],
@@ -32,6 +42,11 @@ const en: Messages = {
   switcher: 'QR tools', scanner: 'Read this image', reset: 'Remove image'
 }
 const ja: Messages = {
+  art:'アートQR', pattern:'背景', coffee:'コーヒー', car:'クラシックカー', upload:'画像を選択', custom:'選択した画像',
+  artDrop:'ドロップ・貼り付け可。中央を正方形に切り抜きます。', strength:'画像の強さ', safer:'読みやすさ', vivid:'原画優先',
+  checking:'検証中…', verified:'原寸と縮小画像の検証に成功', adjusted:'強さを {n}% に下げて検証に成功',
+  unreadable:'検証できません。短い内容や別の画像でお試しください。', artLimit:'誤り訂正レベル H の容量を超えています。',
+  proof:'共有・印刷前にスマホでお試しください。', artDrag:'背景に設定', loadingArt:'画像の読み込み中…',
   title: '方碼', create: 'QR コード作成', read: '読み取り', local: '端末内で処理',
   source: 'URL またはテキスト', clear: 'クリア', hint: 'URL またはテキストを入力…',
   example: '例を入力', bytes: 'バイト', ink: 'コードの色', colors: ['墨黒','松緑','青','藍','ワイン'],
